@@ -3,22 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<meta name="theme-color" content="#1a1918">
+<meta name="theme-color" content="#2e3133">
 <title>TAPP</title>
+<link rel="preload" href="fonts/jost-latin.woff2?v=7" as="font" type="font/woff2" crossorigin>
 <link rel="manifest" href="manifest.webmanifest?v=1">
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="app.css?v=6">
+<link rel="stylesheet" href="app.css?v=7">
 </head>
 <body class="dark">
 <div class="app">
 
   <aside class="side">
     <div class="brand">
-      <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
       <span class="name">TAPP</span>
       <span class="claim">Passend | Präzise | Praktisch</span>
-      <span class="subclaim">Gemeinsam, anwendungsorientiert und auf das Wesentliche fokussiert.</span>
     </div>
     <button class="status" type="button" data-open-settings>–</button>
     <nav aria-label="Zeitraum">
@@ -35,9 +34,13 @@
   <main class="main">
     <header class="phone-head">
       <div class="phone-top">
-        <h1 class="title" data-title>Woche</h1>
-        <button class="status" type="button" data-open-settings>–</button>
+        <div class="brand"><span class="name">TAPP</span><span class="claim">Passend | Präzise | Praktisch</span></div>
+        <div class="phone-tools">
+          <button class="status" type="button" data-open-settings>–</button>
+          <button class="gear" type="button" data-open-settings aria-label="Einstellungen"><span></span></button>
+        </div>
       </div>
+      <h1 class="title" data-title>Woche</h1>
       <div class="pills" data-periods></div>
       <div class="chips" data-roles></div>
     </header>
@@ -46,25 +49,24 @@
 
     <form class="add" id="add" autocomplete="off">
       <div class="add-row">
-        <input id="add-text" type="text" placeholder="Aufgabe hinzufügen" aria-label="Neue Aufgabe" enterkeyhint="done">
-        <button class="add-btn" type="submit" aria-label="Hinzufügen">+</button>
+        <input id="add-text" type="text" placeholder="Was steht an? Enter erfasst." aria-label="Neue Aufgabe" enterkeyhint="done">
       </div>
       <div class="add-opts">
-        <select id="add-day" aria-label="Tag">
+        <label><span>Tag</span><select id="add-day" aria-label="Tag">
           <option value="heute">Heute</option>
           <option value="morgen">Morgen</option>
           <option value="datum">Datum …</option>
           <option value="ohne">Ohne Tag</option>
-        </select>
-        <input id="add-date" type="date" aria-label="Datum" hidden>
-        <select id="add-role" aria-label="Rolle"></select>
-        <select id="add-prio" aria-label="Prio">
+        </select></label>
+        <label id="add-date-l" hidden><span>Datum</span><input id="add-date" type="date" aria-label="Datum"></label>
+        <label><span>Rolle</span><select id="add-role" aria-label="Rolle"></select></label>
+        <label><span>Prio</span><select id="add-prio" aria-label="Prio">
           <option value="A">Prio A</option><option value="B" selected>Prio B</option><option value="C">Prio C</option><option value="D">Prio D</option>
-        </select>
-        <select id="add-effort" aria-label="Aufwand">
+        </select></label>
+        <label><span>Aufwand</span><select id="add-effort" aria-label="Aufwand">
           <option value="S" selected>S</option><option value="M">M</option><option value="L">L</option><option value="XL">XL</option>
-        </select>
-        <select id="add-recur" aria-label="Wiederholung"></select>
+        </select></label>
+        <label><span>Wiederkehr</span><select id="add-recur" aria-label="Wiederholung"></select></label>
       </div>
       <div class="add-days" id="add-days" hidden></div>
     </form>
@@ -89,7 +91,7 @@
       <p class="hint">Token mit Zugriff nur auf dieses Repository, Berechtigung «Contents: Read and write». Repository und Token bleiben in diesem Browser.</p>
       <p class="hint" id="s-msg"></p>
     </div>
-    <div class="dlg-brand"><span class="name">TAPP</span><span class="claim">Passend | Präzise | Praktisch</span><span class="subclaim">Gemeinsam, anwendungsorientiert und auf das Wesentliche fokussiert.</span></div>
+    <div class="dlg-brand"><span class="name">TAPP</span><span class="claim">Passend | Präzise | Praktisch</span></div>
     <div class="dlg-foot">
       <button type="button" class="quiet" id="s-disconnect">Trennen</button>
       <span class="grow"></span>
@@ -98,6 +100,6 @@
   </form>
 </dialog>
 
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

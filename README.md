@@ -11,3 +11,5 @@ Schlichte Aufgaben-App für den Arbeitsalltag. Statische Web-App (index.html, ap
 **Abgleich:** pro Aufgabe zusammengeführt, die jüngere Fassung gewinnt; Gelöschtes bleibt 90 Tage als Grabstein. Abgleich beim Öffnen, beim Zurückkehren, 1,5 Sekunden nach jeder Änderung und alle 2 Minuten; bei Konflikt (409) neu holen, mischen, noch einmal schreiben.
 
 **Neue Version:** bei jeder Änderung an CSS oder JS die Nummer hinter `?v=` in `index.html` erhöhen.
+
+**Gestaltung (ab Version 7):** Bauhaus-Look ohne Farben, Schrift Jost (SIL Open Font License, eingebettet unter `fonts/`). Version 6 im DC-Look liegt als Rückfallpunkt im Zweig `v6-dc-look`.

@@ -1,7 +1,7 @@
 /* TAPP – App-Logik. Keine Daten im Code: Aufgaben liegen im Browser und, wenn verbunden, als JSON im Daten-Repo. */
 'use strict';
 
-const APP_VERSION = 6;
+const APP_VERSION = 7;
 const KEY_DATA = 'aufgaben.data';
 const KEY_UI = 'aufgaben.ui';
 const KEY_SYNC = 'aufgaben.sync';
@@ -10,12 +10,12 @@ const SYNC_DELAY = 1500;
 const SYNC_EVERY = 120000;
 
 const ROLES = [
-  { id: 'dc', label: 'DC', color: '#F25022' },
-  { id: 'dm', label: 'DM', color: '#00A4EF' },
-  { id: 'qm', label: 'QM', color: '#7FBA00' },
-  { id: 'it', label: 'IT', color: '#FFB900' },
-  { id: 'meta', label: 'Meta', color: 'logo' } // Meta trägt das ganze Logo
-];
+  { id: 'dc', label: 'DC' },
+  { id: 'dm', label: 'DM' },
+  { id: 'qm', label: 'QM' },
+  { id: 'it', label: 'IT' },
+  { id: 'meta', label: 'Meta' }
+]; // Bauhaus-Look: Rollen nur als Wort, ohne Farbe
 const RECUR = { '': 'einmalig', d: 'täglich', wd: 'werktags', w: 'wöchentlich', w2: 'alle 2 Wochen', m: 'monatlich', y: 'jährlich', tage: 'an Wochentagen …' };
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const PRIOS = ['A', 'B', 'C', 'D'];
@@ -105,10 +105,6 @@ function inPeriod(t, p, td) {
   return true;
 }
 const roleOf = id => ROLES.find(r => r.id === id) || ROLES[ROLES.length - 1];
-function roleMark(r, title) {
-  if (r.color === 'logo') return el('span', { class: 'dot mini-logo', title, 'aria-hidden': title ? null : 'true' }, el('i'), el('i'), el('i'), el('i'));
-  return el('span', { class: 'dot', style: 'background:' + r.color, title, 'aria-hidden': title ? null : 'true' });
-}
 
 /* Notiz: nur **fett** und Aufzählung mit «- » */
 function inlineMd(text) {
@@ -171,11 +167,11 @@ function render() {
   // Rollen
   const inP = all.filter(t => inPeriod(t, ui.period, td));
   $$('[data-roles]').forEach(box => {
-    const list = [{ id: 'all', label: 'Alle', color: 'transparent' }].concat(ROLES);
+    const list = [{ id: 'all', label: 'Alle' }].concat(ROLES);
     box.replaceChildren(...list.map(r => el('button', {
       type: 'button', 'aria-pressed': String(ui.role === r.id),
       onclick: () => { ui.role = r.id; open.id = null; saveUi(); render(); }
-    }, r.id === 'all' ? el('span', { class: 'dot', 'aria-hidden': 'true' }) : roleMark(r), el('span', { class: 'lbl', text: r.label }),
+    }, el('span', { class: 'lbl', text: r.label }),
       el('span', { class: 'n', text: String(inP.filter(t => !t.done && (r.id === 'all' || t.role === r.id)).length) }))));
   });
   $$('[data-title]').forEach(h => { h.textContent = TITLES[ui.period]; });
@@ -190,15 +186,16 @@ function render() {
   for (const k of keys) {
     const tasks = shown.filter(t => groupKey(t, td) === k).sort((a, b) => (a.done - b.done) || (a.ord - b.ord));
     if (!tasks.length) continue;
-    let label, cls = '';
+    let label, date = '', cls = '';
     if (k === 'over') { label = 'Überfällig'; cls = 'over'; }
     else if (k === 'later') label = 'Später';
     else if (k === 'none') label = 'Ohne Tag';
-    else if (k === td) { label = 'Heute · ' + short(k); cls = 'today'; }
-    else if (k === addDays(td, 1)) label = 'Morgen · ' + short(k);
-    else label = WDL[parse(k).getDay()] + ' · ' + dm(k);
+    else if (k === td) { label = 'Heute'; date = short(k); cls = 'today'; }
+    else if (k === addDays(td, 1)) { label = 'Morgen'; date = short(k); }
+    else { label = WDL[parse(k).getDay()]; date = dm(k); }
     const head = el('div', { class: 'ghead' },
       el('span', { class: 'glabel ' + cls, text: label }),
+      date ? el('span', { class: 'gdate', text: date }) : null,
       el('span', { class: 'n', text: String(tasks.filter(t => !t.done).length) }),
       k === 'over' ? el('button', { type: 'button', class: 'quiet', onclick: allToday }, 'Alle auf heute') : null);
     groups.push(el('section', { class: 'group' }, head, el('div', { class: 'rows', 'data-group': k }, tasks.map(t => row(t, k, td)))));
@@ -208,21 +205,20 @@ function render() {
   restoreFocus(focus);
 }
 
-// Variante F: Kante links = Rolle, Kopfzeile = Prio · Aufwand · Wiederkehr (· Datum), rechts feste Plätze für Symbole
-const LOGO_EDGE = 'linear-gradient(to bottom,#F25022 0 25%,#7FBA00 25% 50%,#00A4EF 50% 75%,#FFB900 75% 100%)';
+// Bauhaus: Kopfzeile = Rolle · Prio · Aufwand · Wiederkehr (· Datum), rechts feste Plätze für Zeichen in 1-px-Linie
 const SVG = {
-  rec: 'M12.5 6A5 5 0 0 0 3.2 6.5 M3.5 10a5 5 0 0 0 9.3-.5 M12.8 3v3h-3 M3.2 13v-3h3',
-  note: 'M3 2.5h7l3 3v8H3z M5.5 7.5h5 M5.5 10h5',
-  list: 'M2.5 4l1.2 1.2L6 3 M2.5 9l1.2 1.2L6 8 M8 4.5h6 M8 9.5h6 M8 13h6'
+  rec: 'M6.5 1a5.5 5.5 0 1 0 0 11a5.5 5.5 0 1 0 0-11', // Kreis
+  note: 'M1.5 1.5h10v10h-10z',                        // Quadrat
+  list: 'M1 3h11 M1 6.5h11 M1 10h11'                  // drei Linien
 };
 function icon(kind, on, label) {
   const box = el('span', { class: 'ic', title: on ? label : null, 'aria-label': on ? label : null, role: on ? 'img' : null });
-  if (on) box.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="' + SVG[kind] + '" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+  if (on) box.innerHTML = '<svg width="13" height="13" viewBox="0 0 13 13" aria-hidden="true"><path d="' + SVG[kind] + '" fill="none" stroke="currentColor" stroke-width="1"/></svg>';
   return box;
 }
 function rowMeta(t, dueTxt, overdue) {
-  const parts = [el('span', { class: 'mprio p-' + t.prio, text: 'Prio ' + t.prio })];
-  if (t.effort) parts.push(el('span', { text: t.effort }));
+  const parts = [el('span', { class: 'mrole', text: roleOf(t.role).label }), el('span', { class: 'mprio p-' + t.prio, text: 'Prio ' + t.prio })];
+  if (t.effort) parts.push(el('span', { class: 'meff', text: t.effort }));
   if (t.recur) parts.push(el('span', { text: recurLabel(t).replace(/, /g, ' ') }));
   if (dueTxt) parts.push(el('span', { class: overdue ? 'mover' : '', text: dueTxt }));
   const line = el('span', { class: 'rmeta' });
@@ -236,8 +232,7 @@ function row(t, k, td) {
   const overdue = t.due && !t.done && t.due < td;
   const dueTxt = t.due && (k === 'over' || k === 'later' || (t.done && t.due < td)) ? dm(t.due) : '';
   const role = roleOf(t.role);
-  const r = el('div', { class: 'row' + (isOpen ? ' open' : '') + (t.done ? ' done' : ''), 'data-id': t.id, title: role.label,
-    style: '--rc:' + (role.color === 'logo' ? LOGO_EDGE : role.color) },
+  const r = el('div', { class: 'row' + (isOpen ? ' open' : '') + (t.done ? ' done' : ''), 'data-id': t.id },
     el('div', { class: 'rhead' },
       el('button', { type: 'button', class: 'chk', 'aria-label': t.done ? 'Wieder öffnen' : 'Erledigt', onclick: () => toggleDone(t.id) }, el('span', { text: '✓' })),
       el('button', { type: 'button', class: 'rbody', 'aria-expanded': String(isOpen), 'aria-label': role.label + ': ' + t.title, onclick: () => toggleOpen(t.id) },
@@ -256,7 +251,7 @@ function editPanel(t) {
   const td = today();
   const fields = [
     ['tag', t.due ? short(t.due) : 'Ohne Tag'], ['rolle', roleOf(t.role).label], ['prio', 'Prio ' + t.prio],
-    ['aufwand', t.effort || 'Aufwand'], ['wieder', t.recur ? '↻ ' + recurLabel(t) : 'einmalig'], ['notiz', 'Notiz'], ['liste', 'Liste']
+    ['aufwand', t.effort || 'Aufwand'], ['wieder', t.recur ? recurLabel(t) : 'einmalig'], ['notiz', 'Notiz'], ['liste', 'Liste']
   ];
   const line = el('div', { class: 'eline' });
   fields.forEach(([id, label], i) => {
@@ -434,11 +429,13 @@ function setupAdd() {
   $('#add-recur').addEventListener('change', () => { if ($('#add-recur').value === 'tage' && !addRecurDays.length) addRecurDays = [new Date().getDay()]; renderAddDays(); });
   $('#add-day').addEventListener('change', e => {
     const isDate = e.target.value === 'datum';
-    $('#add-date').hidden = !isDate;
+    $('#add-date-l').hidden = !isDate;
     $('.add-opts').classList.toggle('has-date', isDate);
     if (isDate && !$('#add-date').value) $('#add-date').value = addDays(today(), 2);
   });
   input.addEventListener('focus', () => form.classList.add('open'));
+  // Ohne Knopf: Enter erfasst (das Datumsfeld würde das implizite Absenden sonst verhindern)
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
   form.addEventListener('submit', e => {
     e.preventDefault();
     const v = input.value.trim();
@@ -663,7 +660,7 @@ function setupSettings() {
 }
 function applyTheme() {
   document.body.classList.toggle('dark', ui.theme !== 'light');
-  document.querySelector('meta[name=theme-color]').setAttribute('content', ui.theme === 'light' ? '#ffffff' : '#1a1918');
+  document.querySelector('meta[name=theme-color]').setAttribute('content', ui.theme === 'light' ? '#ffffff' : '#2e3133');
 }
 function markTheme() { $$('[data-theme]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.theme === (ui.theme === 'light' ? 'light' : 'dark')))); }
 
