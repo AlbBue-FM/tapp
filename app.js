@@ -1,7 +1,7 @@
 /* TAPP – App-Logik. Keine Daten im Code: Aufgaben liegen im Browser und, wenn verbunden, als JSON im Daten-Repo. */
 'use strict';
 
-const APP_VERSION = 1;
+const APP_VERSION = 2;
 const KEY_DATA = 'aufgaben.data';
 const KEY_UI = 'aufgaben.ui';
 const KEY_SYNC = 'aufgaben.sync';
@@ -16,7 +16,8 @@ const ROLES = [
   { id: 'it', label: 'IT', color: '#BF5AF2' },
   { id: 'meta', label: 'Meta', color: '#8E8E93' }
 ];
-const RECUR = { '': 'einmalig', d: 'täglich', wd: 'werktags', w: 'wöchentlich', w2: 'alle 2 Wochen', m: 'monatlich', y: 'jährlich' };
+const RECUR = { '': 'einmalig', d: 'täglich', wd: 'werktags', w: 'wöchentlich', w2: 'alle 2 Wochen', m: 'monatlich', y: 'jährlich', tage: 'an Wochentagen …' };
+const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const PRIOS = ['A', 'B', 'C', 'D'];
 const EFFORTS = ['S', 'M', 'L', 'XL'];
 const PERIODS = [['heute', 'Heute'], ['morgen', 'Morgen'], ['woche', 'Woche'], ['naechste', 'Nächste'], ['alle', 'Alle']];
@@ -33,8 +34,9 @@ const addDays = (s, n) => { const d = parse(s); d.setDate(d.getDate() + n); retu
 const diffDays = (a, b) => Math.round((parse(a) - parse(b)) / 864e5);
 const short = s => { const d = parse(s); return WD[d.getDay()] + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.'; };
 const dm = s => { const d = parse(s); return d.getDate() + '.' + (d.getMonth() + 1) + '.'; };
-function stepDate(s, r) {
+function stepDate(s, r, days) {
   const d = parse(s);
+  if (r === 'tage' && days && days.length) { do { d.setDate(d.getDate() + 1); } while (!days.includes(d.getDay())); return toStr(d); }
   if (r === 'd') d.setDate(d.getDate() + 1);
   else if (r === 'w') d.setDate(d.getDate() + 7);
   else if (r === 'w2') d.setDate(d.getDate() + 14);
@@ -43,13 +45,14 @@ function stepDate(s, r) {
   else if (r === 'y') d.setFullYear(d.getFullYear() + 1);
   return toStr(d);
 }
-function nextDue(due, r) {
-  let n = stepDate(due, r);
+function nextDue(due, r, days) {
+  let n = stepDate(due, r, days);
   const t = today();
-  while (n <= t) n = stepDate(n, r); // Verpasstes staut sich nicht: der nächste Termin liegt nach heute
+  while (n <= t) n = stepDate(n, r, days); // Verpasstes staut sich nicht: der nächste Termin liegt nach heute
   return n;
 }
 const hhmm = () => { const d = new Date(); return pad(d.getHours()) + ':' + pad(d.getMinutes()); };
+const recurLabel = t => t.recur === 'tage' ? (t.recurDays && t.recurDays.length ? DAY_ORDER.filter(d => t.recurDays.includes(d)).map(d => WD[d]).join(', ') : 'Wochentage wählen') : RECUR[t.recur];
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2));
 
 /* ---------- Speicher ---------- */
@@ -93,7 +96,7 @@ function inPeriod(t, p, td) {
   if (d < 0) return true; // Überfälliges bleibt in jedem Zeitraum sichtbar
   if (p === 'heute') return d === 0;
   if (p === 'morgen') return d === 1;
-  if (p === 'woche') return d <= 6;
+  if (p === 'woche') return d <= ((7 - parse(td).getDay()) % 7); // laufende Woche bis Sonntag
   if (p === 'naechste') {
     const wd = parse(td).getDay();
     const mon = addDays(td, ((8 - wd) % 7) || 7);
@@ -175,7 +178,7 @@ function render() {
 
 function row(t, k, td) {
   const isOpen = open.id === t.id;
-  const sub = [t.recur ? '↻ ' + RECUR[t.recur] : '', t.items && t.items.length ? t.items.filter(i => i.done).length + '/' + t.items.length : '', t.note ? 'Notiz' : ''].filter(Boolean).join(' · ');
+  const sub = [t.recur ? '↻ ' + recurLabel(t) : '', t.items && t.items.length ? t.items.filter(i => i.done).length + '/' + t.items.length : '', t.note ? 'Notiz' : ''].filter(Boolean).join(' · ');
   const overdue = t.due && !t.done && t.due < td;
   const dueTxt = t.due && (k === 'over' || k === 'later' || (t.done && t.due < td)) ? dm(t.due) : '';
   const r = el('div', { class: 'row' + (isOpen ? ' open' : '') + (t.done ? ' done' : ''), 'data-id': t.id },
@@ -196,7 +199,7 @@ function editPanel(t) {
   const td = today();
   const fields = [
     ['tag', t.due ? short(t.due) : 'Ohne Tag'], ['rolle', roleOf(t.role).label], ['prio', 'Prio ' + t.prio],
-    ['aufwand', t.effort || 'Aufwand'], ['wieder', t.recur ? '↻ ' + RECUR[t.recur] : 'einmalig'], ['notiz', 'Notiz'], ['liste', 'Liste']
+    ['aufwand', t.effort || 'Aufwand'], ['wieder', t.recur ? '↻ ' + recurLabel(t) : 'einmalig'], ['notiz', 'Notiz'], ['liste', 'Liste']
   ];
   const line = el('div', { class: 'eline' });
   fields.forEach(([id, label], i) => {
@@ -213,7 +216,11 @@ function editPanel(t) {
   if (f === 'rolle') extra = choice(ROLES.map(r => [r.id, r.label]), t.role, v => ({ role: v }));
   if (f === 'prio') extra = choice(PRIOS.map(p => [p, p]), t.prio, v => ({ prio: v }));
   if (f === 'aufwand') extra = choice(EFFORTS.map(p => [p, p]), t.effort, v => ({ effort: v }));
-  if (f === 'wieder') extra = choice(Object.entries(RECUR), t.recur || '', v => ({ recur: v }));
+  if (f === 'wieder') {
+    extra = el('div', { class: 'items' },
+      choice(Object.entries(RECUR).map(([v, l]) => [v, v === 'tage' ? 'an Wochentagen' : l]), t.recur || '', v => v === 'tage' && !(t.recurDays && t.recurDays.length) ? { recur: v, recurDays: [parse(t.due || td).getDay()] } : { recur: v }),
+      t.recur === 'tage' ? dayPicker(t.recurDays || [], days => change(t.id, { recurDays: days })) : null);
+  }
   if (f === 'notiz') extra = el('textarea', { 'data-k': 'note', 'aria-label': 'Notiz', placeholder: 'Notiz', oninput: e => change(t.id, { note: e.target.value }, { quiet: true }), onblur: () => render() });
   if (f === 'notiz') extra.value = t.note || '';
   if (f === 'liste') {
@@ -235,6 +242,13 @@ function editPanel(t) {
          el('button', { type: 'button', class: 'quiet', onclick: () => { open.confirm = false; render(); } }, 'Behalten')]
       : el('button', { type: 'button', class: 'ghost', onclick: () => { open.confirm = true; render(); } }, 'Löschen'));
   return el('div', { class: 'edit' }, title, line, extra, foot);
+}
+
+function dayPicker(sel, onChange) {
+  return el('div', { class: 'choices days', role: 'group', 'aria-label': 'Wochentage' }, DAY_ORDER.map(d => el('button', {
+    type: 'button', 'aria-pressed': String(sel.includes(d)),
+    onclick: () => { const n = sel.includes(d) ? sel.filter(x => x !== d) : sel.concat([d]); if (n.length) onChange(n); }
+  }, WD[d])));
 }
 
 function rememberFocus() {
@@ -264,7 +278,7 @@ function toggleDone(id) {
     change(id, { done: true, doneAt: td }, { quiet: true });
     if (t.recur && t.due && !t.spawned) {
       // Die nächste Aufgabe entsteht als eigene Zeile
-      const n = { ...t, id: uid(), done: false, doneAt: '', due: nextDue(t.due, t.recur), items: (t.items || []).map(i => ({ ...i, done: false })), created: td, updatedAt: Date.now(), ord: t.ord, spawned: false };
+      const n = { ...t, id: uid(), done: false, doneAt: '', due: nextDue(t.due, t.recur, t.recurDays), items: (t.items || []).map(i => ({ ...i, done: false })), created: td, updatedAt: Date.now(), ord: t.ord, spawned: false };
       db.tasks.push(n);
       t.spawned = true; t.updatedAt = Date.now();
       save();
@@ -322,18 +336,26 @@ function addTask(text) {
   const ord = sameDay.length ? Math.max(...sameDay.map(t => t.ord)) + 1 : 0;
   db.tasks.push({
     id: uid(), title: text, role: $('#add-role').value, prio: $('#add-prio').value, effort: $('#add-effort').value,
-    due, recur: $('#add-recur').value, note: '', items: [], done: false, doneAt: '', ord, created: td, updatedAt: Date.now()
+    due, recur: $('#add-recur').value, recurDays: $('#add-recur').value === 'tage' ? addRecurDays.slice() : [], note: '', items: [], done: false, doneAt: '', ord, created: td, updatedAt: Date.now()
   });
   ui.addRole = $('#add-role').value; saveUi();
   save(); scheduleSync(); render();
 }
 
 /* ---------- Erfassen ---------- */
+let addRecurDays = [];
+function renderAddDays() {
+  const box = $('#add-days');
+  const on = $('#add-recur').value === 'tage';
+  box.hidden = !on;
+  if (on) box.replaceChildren(dayPicker(addRecurDays, d => { addRecurDays = d; renderAddDays(); }));
+}
 function setupAdd() {
   const form = $('#add'), input = $('#add-text');
   $('#add-role').replaceChildren(...ROLES.map(r => el('option', { value: r.id, text: r.label })));
   $('#add-role').value = ui.addRole;
   $('#add-recur').replaceChildren(...Object.entries(RECUR).map(([v, l]) => el('option', { value: v, text: v ? l : 'nicht wiederholen' })));
+  $('#add-recur').addEventListener('change', () => { if ($('#add-recur').value === 'tage' && !addRecurDays.length) addRecurDays = [new Date().getDay()]; renderAddDays(); });
   $('#add-day').addEventListener('change', e => {
     const isDate = e.target.value === 'datum';
     $('#add-date').hidden = !isDate;
@@ -347,6 +369,7 @@ function setupAdd() {
     if (!v) return;
     addTask(v);
     input.value = '';
+    $('#add-recur').value = ''; renderAddDays();
     if (!desktop()) { form.classList.remove('open'); input.blur(); } // Am Handy klappt das Erfassen nach dem Anlegen zu
   });
   document.addEventListener('pointerdown', e => {

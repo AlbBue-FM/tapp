@@ -164,3 +164,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .dlg-brand{display:flex;flex-direction:column;gap:3px;padding:12px 16px 0;border-top:1px solid var(--border)}
 .dlg-brand .name{font-weight:700;letter-spacing:.3px}
 @media (min-width:980px){ .dlg-brand{display:none} .brand .name{margin-top:2px} }
+
+/* Wochentage */
+.days{gap:4px}
+.days button{min-width:0;flex:1;padding:0 4px}
+.add-days{order:0}
+.add:not(.open) .add-days{display:none}
+@media (min-width:980px){ .add-days{order:2} .add:not(.open) .add-days:not([hidden]){display:block} }
