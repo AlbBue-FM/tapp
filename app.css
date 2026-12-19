@@ -189,12 +189,12 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   .side-settings:hover{color:var(--tinte)}
   .main{padding:40px 54px 0}
   .desk-title{display:block;order:0;font-size:34px;font-weight:300;letter-spacing:.3em;text-transform:uppercase;margin:0 0 30px}
-  .add{order:1;flex-direction:column;gap:14px;padding:0 0 30px;border:0;max-width:860px}
+  .add{order:1;flex-direction:column;gap:14px;padding:0 0 30px;border:0}
   .add-opts{display:grid;gap:14px}
   .add-opts label > span{display:block;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--mB)}
   .add-opts select,.add-opts input{font-size:13px}
   .add-opts.has-date{grid-template-columns:repeat(6,minmax(0,1fr))}
-  .list{padding:0 0 40px;max-width:860px}
+  .list{padding:0 0 40px}
   .add-days{order:2}
   .add:not(.open) .add-days:not([hidden]){display:block}
   .dlg-brand{display:none}
