@@ -86,6 +86,11 @@ function groupKey(t, td) {
   if (d <= 6) return t.due;
   return 'later';
 }
+function nextWorkday(td) {
+  let d = addDays(td, 1);
+  while ([0, 6].includes(parse(d).getDay())) d = addDays(d, 1);
+  return d;
+}
 function visibleToday(t, td) {
   return !t.done || (t.doneAt || '') >= td; // Erledigtes verschwindet, wenn sein Tag vorbei ist
 }
@@ -176,31 +181,49 @@ function render() {
   });
   $$('[data-title]').forEach(h => { h.textContent = TITLES[ui.period]; });
 
-  // Liste
-  const shown = inP.filter(roleOk);
+  // Liste. Am PC zeigt «Heute» zwei Spalten: links Überfälliges und heute, rechts bis zum nächsten Arbeitstag
+  const cols = desktop() && ui.period === 'heute';
+  const nwd = nextWorkday(td);
+  const shown = (cols ? all.filter(t => t.due && t.due <= nwd) : inP).filter(roleOk);
   const keys = ['over'];
   for (let i = 0; i <= 6; i++) keys.push(addDays(td, i));
   keys.push('later', 'none');
   const list = $('#list');
-  const groups = [];
-  for (const k of keys) {
-    const tasks = shown.filter(t => groupKey(t, td) === k).sort((a, b) => (a.done - b.done) || (a.ord - b.ord));
-    if (!tasks.length) continue;
-    let label, date = '', cls = '';
-    if (k === 'over') { label = 'Überfällig'; cls = 'over'; }
-    else if (k === 'later') label = 'Später';
-    else if (k === 'none') label = 'Ohne Tag';
-    else if (k === td) { label = 'Heute'; date = short(k); cls = 'today'; }
-    else if (k === addDays(td, 1)) { label = 'Morgen'; date = short(k); }
-    else { label = WDL[parse(k).getDay()]; date = dm(k); }
-    const head = el('div', { class: 'ghead' },
-      el('span', { class: 'glabel ' + cls, text: label }),
-      date ? el('span', { class: 'gdate', text: date }) : null,
-      el('span', { class: 'n', text: String(tasks.filter(t => !t.done).length) }),
-      k === 'over' ? el('button', { type: 'button', class: 'quiet', onclick: allToday }, 'Alle auf heute') : null);
-    groups.push(el('section', { class: 'group' }, head, el('div', { class: 'rows', 'data-group': k }, tasks.map(t => row(t, k, td)))));
+  const build = ks => {
+    const out = [];
+    for (const k of ks) {
+      const tasks = shown.filter(t => groupKey(t, td) === k).sort((a, b) => (a.done - b.done) || (a.ord - b.ord));
+      if (!tasks.length) continue;
+      let label, date = '', cls = '';
+      if (k === 'over') { label = 'Überfällig'; cls = 'over'; }
+      else if (k === 'later') label = 'Später';
+      else if (k === 'none') label = 'Ohne Tag';
+      else if (k === td) { label = 'Heute'; date = short(k); cls = 'today'; }
+      else if (k === addDays(td, 1)) { label = 'Morgen'; date = short(k); }
+      else { label = WDL[parse(k).getDay()]; date = dm(k); }
+      const head = el('div', { class: 'ghead' },
+        el('span', { class: 'glabel ' + cls, text: label }),
+        date ? el('span', { class: 'gdate', text: date }) : null,
+        el('span', { class: 'n', text: String(tasks.filter(t => !t.done).length) }),
+        k === 'over' ? el('button', { type: 'button', class: 'quiet', onclick: allToday }, 'Alle auf heute') : null);
+      out.push(el('section', { class: 'group' }, head, el('div', { class: 'rows', 'data-group': k }, tasks.map(t => row(t, k, td)))));
+    }
+    return out;
+  };
+  let groups;
+  list.classList.toggle('cols', cols);
+  if (cols) {
+    const right = [];
+    for (let d = addDays(td, 1); d <= nwd; d = addDays(d, 1)) right.push(d);
+    const L = build(['over', td]), R = build(right);
+    if (!L.length) L.push(el('div', { class: 'empty', text: 'Heute nichts offen.' }));
+    if (!R.length) R.push(el('section', { class: 'group' }, el('div', { class: 'ghead' }, el('span', { class: 'glabel', text: WDL[parse(nwd).getDay()] }), el('span', { class: 'gdate', text: dm(nwd) })), el('div', { class: 'empty', text: 'Noch nichts geplant.' })));
+    groups = [el('div', { class: 'col', 'data-col': td }, L), el('div', { class: 'col', 'data-col': nwd }, R)];
+    $$('[data-title]').forEach(h => { h.textContent = 'Heute | ' + WDL[parse(nwd).getDay()]; });
+  } else {
+    groups = build(keys);
+    if (!groups.length) groups.push(el('div', { class: 'empty', text: live().length ? 'Nichts offen in diesem Zeitraum.' : 'Noch keine Aufgaben. Oben eine erfassen.' }));
   }
-  if (!groups.length) groups.push(el('div', { class: 'empty', text: live().length ? 'Nichts offen in diesem Zeitraum.' : 'Noch keine Aufgaben. Oben eine erfassen.' }));
   list.replaceChildren(...groups);
   restoreFocus(focus);
 }
@@ -434,6 +457,14 @@ function setupAdd() {
     if (isDate && !$('#add-date').value) $('#add-date').value = addDays(today(), 2);
   });
   input.addEventListener('focus', () => form.classList.add('open'));
+  // Erfassen ist ausgeblendet; das Plus neben dem Titel blendet es ein und wieder aus
+  const showAdd = on => {
+    form.hidden = !on;
+    $$('.add-toggle').forEach(b => b.setAttribute('aria-expanded', String(on)));
+    if (on) input.focus(); else { form.classList.remove('open'); input.blur(); }
+  };
+  $$('.add-toggle').forEach(b => b.addEventListener('click', () => showAdd(form.hidden)));
+  input.addEventListener('keydown', e => { if (e.key === 'Escape') showAdd(false); });
   // Ohne Knopf: Enter erfasst (das Datumsfeld würde das implizite Absenden sonst verhindern)
   input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); form.requestSubmit(); } });
   form.addEventListener('submit', e => {
@@ -443,13 +474,14 @@ function setupAdd() {
     addTask(v);
     input.value = '';
     $('#add-recur').value = ''; renderAddDays();
-    if (!desktop()) { form.classList.remove('open'); input.blur(); } // Am Handy klappt das Erfassen nach dem Anlegen zu
+    if (!desktop()) showAdd(false); // Am Handy klappt das Erfassen nach dem Anlegen zu; am PC bleibt es offen für die nächste
   });
   document.addEventListener('pointerdown', e => {
-    if (!form.contains(e.target)) form.classList.remove('open'); // und beim Tippen ausserhalb
+    if (!form.contains(e.target) && !e.target.closest('.add-toggle') && !desktop() && !form.hidden && !input.value.trim()) showAdd(false); // am Handy auch beim Tippen ausserhalb, wenn nichts eingegeben ist
   });
 }
 const desktop = () => matchMedia('(min-width: 980px)').matches;
+matchMedia('(min-width: 980px)').addEventListener('change', () => render());
 
 /* ---------- Ziehen: Handy kurz halten, PC mit der Maus ---------- */
 let drag = null, dragJustEnded = false;
@@ -481,43 +513,51 @@ function setupDrag() {
     if (e.button !== 0) return;
     const r = e.target.closest('.row');
     if (!r || r.classList.contains('open') || r.classList.contains('done') || e.target.closest('.chk')) return;
-    drag = { mouse: { row: r, y: e.clientY } };
+    drag = { mouse: { row: r, y: e.clientY, x: e.clientX } };
   });
   window.addEventListener('mousemove', e => {
     if (!drag || !drag.mouse) return;
-    if (!drag.active) { if (Math.abs(e.clientY - drag.mouse.y) > 5) startDrag(drag.mouse.row, drag.mouse.y); else return; }
+    if (!drag.active) { if (Math.abs(e.clientY - drag.mouse.y) > 5 || Math.abs(e.clientX - drag.mouse.x) > 5) startDrag(drag.mouse.row, drag.mouse.y, drag.mouse.x); else return; }
     e.preventDefault();
-    moveDrag(e.clientY);
+    moveDrag(e.clientY, e.clientX);
   });
   window.addEventListener('mouseup', () => { if (drag && drag.active) endDrag(); else drag = null; });
 }
-function startDrag(row, y) {
+function startDrag(row, y, x) {
   const mouse = drag && drag.mouse;
-  drag = { active: true, row, startY: y, id: row.dataset.id, mouse, target: null, where: null };
+  drag = { active: true, row, startY: y, startX: x, id: row.dataset.id, mouse, target: null, where: null, col: null };
   row.classList.add('dragging');
 }
-function moveDrag(y) {
+function moveDrag(y, x) {
   const { row } = drag;
-  row.style.transform = 'translateY(' + (y - drag.startY) + 'px)';
-  const peers = Array.from(row.parentElement.querySelectorAll('.row:not(.dragging):not(.done)'));
+  const cols = $('#list').classList.contains('cols');
+  row.style.transform = 'translate(' + (cols && x != null ? x - drag.startX : 0) + 'px,' + (y - drag.startY) + 'px)';
+  // In zwei Spalten darf eine Aufgabe in die andere Spalte; sonst nur innerhalb ihrer Gruppe
+  const peers = Array.from((cols ? $('#list') : row.parentElement).querySelectorAll('.row:not(.dragging):not(.done)'));
+  drag.col = null;
+  if (cols && x != null) for (const c of $$('#list .col')) { const b = c.getBoundingClientRect(); if (x >= b.left && x <= b.right) drag.col = c.dataset.col; }
   peers.forEach(p => p.classList.remove('drop-before', 'drop-after'));
   drag.target = null;
   for (const p of peers) {
     const b = p.getBoundingClientRect();
-    if (y >= b.top && y <= b.bottom) { drag.target = p.dataset.id; drag.where = y < b.top + b.height / 2 ? 'before' : 'after'; p.classList.add('drop-' + drag.where); break; }
+    if (y >= b.top && y <= b.bottom && (x == null || !cols || (x >= b.left && x <= b.right))) { drag.target = p.dataset.id; drag.where = y < b.top + b.height / 2 ? 'before' : 'after'; p.classList.add('drop-' + drag.where); break; }
   }
   const box = $('#list').getBoundingClientRect();
   if (y < box.top + 40) $('#list').scrollTop -= 8;
   if (y > box.bottom - 40) $('#list').scrollTop += 8;
 }
 function endDrag() {
-  const { row, target, where, id } = drag;
+  const { row, target, where, id, col } = drag;
   row.classList.remove('dragging');
   row.style.transform = '';
   drag = null;
   dragJustEnded = true;
   setTimeout(() => { dragJustEnded = false; }, 50);
-  if (target) reorder(id, target, where); else render();
+  const t = byId(id), tt = target && byId(target);
+  if (tt && tt.due !== t.due && groupKey(tt, today()) !== 'over') { change(id, { due: tt.due }, { quiet: true }); reorder(id, target, where); return; }
+  if (target && !(tt && groupKey(tt, today()) === 'over' && groupKey(t, today()) !== 'over')) { reorder(id, target, where); return; }
+  if (col && col !== t.due && !(col === today() && groupKey(t, today()) === 'over')) { const last = live().filter(x => x.due === col).reduce((m, x) => Math.max(m, x.ord), 0); change(id, { due: col, ord: last + 1 }); return; }
+  render();
 }
 
 /* ---------- Abgleich über die GitHub Contents API ---------- */

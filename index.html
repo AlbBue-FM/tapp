@@ -37,6 +37,7 @@
         <div class="brand"><span class="name">TAPP</span><span class="claim">Passend | Präzise | Praktisch</span></div>
         <div class="phone-tools">
           <button class="status" type="button" data-open-settings>–</button>
+          <button class="add-toggle" type="button" aria-label="Neue Aufgabe" aria-expanded="false" aria-controls="add"><svg width="17" height="17" viewBox="0 0 17 17" aria-hidden="true"><path d="M8.5 1v15 M1 8.5h15" fill="none" stroke="currentColor" stroke-width="1"/></svg></button>
           <button class="gear" type="button" data-open-settings aria-label="Einstellungen"><span></span></button>
         </div>
       </div>
@@ -45,9 +46,12 @@
       <div class="chips" data-roles></div>
     </header>
 
-    <h1 class="title desk-title" data-title>Woche</h1>
+    <div class="desk-head">
+      <h1 class="title desk-title" data-title>Woche</h1>
+      <button class="add-toggle" type="button" aria-label="Neue Aufgabe" aria-expanded="false" aria-controls="add"><svg width="17" height="17" viewBox="0 0 17 17" aria-hidden="true"><path d="M8.5 1v15 M1 8.5h15" fill="none" stroke="currentColor" stroke-width="1"/></svg></button>
+    </div>
 
-    <form class="add" id="add" autocomplete="off">
+    <form class="add" id="add" autocomplete="off" hidden>
       <div class="add-row">
         <input id="add-text" type="text" placeholder="Was steht an? Enter erfasst." aria-label="Neue Aufgabe" enterkeyhint="done">
       </div>

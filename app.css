@@ -21,6 +21,7 @@ button{cursor:pointer;background:none;border:0;padding:0;text-align:left;text-tr
 [hidden]{display:none!important}
 :focus{outline:none}
 :focus-visible{outline:1px solid var(--tinte);outline-offset:3px}
+input[type=text]:focus-visible,input[type=password]:focus-visible,textarea:focus-visible,select:focus-visible{outline:none}
 .n,.num{font-variant-numeric:tabular-nums}
 .vl{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--mB)}
 
@@ -39,6 +40,10 @@ button{cursor:pointer;background:none;border:0;padding:0;text-align:left;text-tr
 .title{margin:0}
 .phone-head .title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .desk-title{display:none}
+.desk-head{display:none}
+.add-toggle{width:44px;height:44px;display:grid;place-items:center;color:var(--sek);flex:none}
+.add-toggle:hover,.add-toggle[aria-expanded="true"]{color:var(--tinte)}
+.add-toggle[aria-expanded="true"] svg{transform:rotate(45deg)}
 .status{min-height:32px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--mC);white-space:nowrap}
 .status.bad{color:var(--tinte);font-weight:500}
 .gear{width:44px;height:44px;display:grid;place-items:center;color:var(--sek)}
@@ -188,7 +193,9 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   .side-settings{order:10;min-height:32px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--mC);text-align:left}
   .side-settings:hover{color:var(--tinte)}
   .main{padding:40px 54px 0}
-  .desk-title{display:block;order:0;font-size:34px;font-weight:300;letter-spacing:.3em;text-transform:uppercase;margin:0 0 30px}
+  .desk-head{display:flex;align-items:center;gap:18px;order:0;margin:0 0 30px}
+  .desk-title{display:block;font-size:34px;font-weight:300;letter-spacing:.3em;text-transform:uppercase;margin:0}
+  .desk-head .add-toggle svg{width:22px;height:22px}
   .add{order:1;flex-direction:column;gap:14px;padding:0 0 30px;border:0}
   .add-opts{display:grid;gap:14px}
   .add-opts label > span{display:block;font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--mB)}
@@ -198,6 +205,11 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   .add-days{order:2}
   .add:not(.open) .add-days:not([hidden]){display:block}
   .dlg-brand{display:none}
+  /* Zwei Spalten: Heute | nächster Arbeitstag */
+  .list.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 56px;align-items:start}
+  .col{min-height:200px}
+  .col .empty{padding:20px 0}
+  .list.cols .row.dragging{z-index:20}
 }
 
 /* Breite Bildschirme: alles eine Stufe grösser */
