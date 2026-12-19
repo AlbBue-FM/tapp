@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#1a1918">
+<title>TAPP</title>
+<link rel="manifest" href="manifest.webmanifest?v=1">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="app.css?v=1">
+</head>
+<body class="dark">
+<div class="app">
+
+  <aside class="side">
+    <div class="brand">
+      <span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="name">TAPP</span>
+      <span class="claim">Passend | Präzise | Praktisch</span>
+      <span class="subclaim">Gemeinsam, anwendungsorientiert und auf das Wesentliche fokussiert.</span>
+    </div>
+    <button class="status" type="button" data-open-settings>–</button>
+    <nav aria-label="Zeitraum">
+      <div class="eyebrow">Zeitraum</div>
+      <div class="navlist" data-periods></div>
+    </nav>
+    <nav aria-label="Rolle">
+      <div class="eyebrow">Rolle</div>
+      <div class="navlist" data-roles></div>
+    </nav>
+    <button class="side-settings" type="button" data-open-settings>Einstellungen</button>
+  </aside>
+
+  <main class="main">
+    <header class="phone-head">
+      <div class="phone-top">
+        <h1 class="title" data-title>Woche</h1>
+        <button class="status" type="button" data-open-settings>–</button>
+      </div>
+      <div class="pills" data-periods></div>
+      <div class="chips" data-roles></div>
+    </header>
+
+    <h1 class="title desk-title" data-title>Woche</h1>
+
+    <form class="add" id="add" autocomplete="off">
+      <div class="add-row">
+        <input id="add-text" type="text" placeholder="Aufgabe hinzufügen" aria-label="Neue Aufgabe" enterkeyhint="done">
+        <button class="add-btn" type="submit" aria-label="Hinzufügen">+</button>
+      </div>
+      <div class="add-opts">
+        <select id="add-day" aria-label="Tag">
+          <option value="heute">Heute</option>
+          <option value="morgen">Morgen</option>
+          <option value="datum">Datum …</option>
+          <option value="ohne">Ohne Tag</option>
+        </select>
+        <input id="add-date" type="date" aria-label="Datum" hidden>
+        <select id="add-role" aria-label="Rolle"></select>
+        <select id="add-prio" aria-label="Prio">
+          <option value="A">Prio A</option><option value="B" selected>Prio B</option><option value="C">Prio C</option><option value="D">Prio D</option>
+        </select>
+        <select id="add-effort" aria-label="Aufwand">
+          <option value="S" selected>S</option><option value="M">M</option><option value="L">L</option><option value="XL">XL</option>
+        </select>
+        <select id="add-recur" aria-label="Wiederholung"></select>
+      </div>
+    </form>
+
+    <div class="list" id="list"></div>
+  </main>
+</div>
+
+<dialog id="settings" aria-labelledby="settings-title">
+  <form method="dialog" class="dlg">
+    <div class="dlg-head"><h2 id="settings-title">Einstellungen</h2><button class="x" value="close" aria-label="Schliessen">✕</button></div>
+    <div class="dlg-body">
+      <div class="eyebrow">Darstellung</div>
+      <div class="seg" role="group" aria-label="Darstellung">
+        <button type="button" data-theme="dark">Dunkel</button>
+        <button type="button" data-theme="light">Hell</button>
+      </div>
+      <div class="eyebrow">Abgleich über GitHub</div>
+      <label>Repository<input id="s-repo" type="text" placeholder="konto/repo-name" spellcheck="false" autocapitalize="off"></label>
+      <label>Datei<input id="s-path" type="text" placeholder="tasks.json" spellcheck="false" autocapitalize="off"></label>
+      <label>Token<input id="s-token" type="password" placeholder="github_pat_…" spellcheck="false" autocapitalize="off"></label>
+      <p class="hint">Token mit Zugriff nur auf dieses Repository, Berechtigung «Contents: Read and write». Repository und Token bleiben in diesem Browser.</p>
+      <p class="hint" id="s-msg"></p>
+    </div>
+    <div class="dlg-brand"><span class="name">TAPP</span><span class="claim">Passend | Präzise | Praktisch</span><span class="subclaim">Gemeinsam, anwendungsorientiert und auf das Wesentliche fokussiert.</span></div>
+    <div class="dlg-foot">
+      <button type="button" class="quiet" id="s-disconnect">Trennen</button>
+      <span class="grow"></span>
+      <button type="button" class="go" id="s-connect">Verbinden</button>
+    </div>
+  </form>
+</dialog>
+
+<script src="app.js?v=1"></script>
+</body>
+</html>
