@@ -199,3 +199,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
   .add:not(.open) .add-days:not([hidden]){display:block}
   .dlg-brand{display:none}
 }
+
+/* Breite Bildschirme: alles eine Stufe grösser */
+@media (min-width:1500px){ .app{zoom:1.15;height:calc(100dvh / 1.15)} }
+@media (min-width:1900px){ .app{zoom:1.25;height:calc(100dvh / 1.25)} }
