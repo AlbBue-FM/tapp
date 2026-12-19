@@ -1,7 +1,7 @@
 /* TAPP – App-Logik. Keine Daten im Code: Aufgaben liegen im Browser und, wenn verbunden, als JSON im Daten-Repo. */
 'use strict';
 
-const APP_VERSION = 4;
+const APP_VERSION = 5;
 const KEY_DATA = 'aufgaben.data';
 const KEY_UI = 'aufgaben.ui';
 const KEY_SYNC = 'aufgaben.sync';
@@ -208,6 +208,20 @@ function render() {
   restoreFocus(focus);
 }
 
+// Kopfzeile über dem Titel: immer Rolle · Prio · Aufwand · Wiederkehr · Notiz · Liste, Leeres fällt weg
+function rowMeta(t, items, dueTxt, overdue) {
+  const r = roleOf(t.role);
+  const parts = [el('span', { text: r.label }), el('span', { class: 'mprio p-' + t.prio, text: 'Prio ' + t.prio })];
+  if (t.effort) parts.push(el('span', { text: t.effort }));
+  if (t.recur) parts.push(el('span', { text: '↻ ' + recurLabel(t).replace(/, /g, ' ') }));
+  if (t.note) parts.push(el('span', { text: 'Notiz' }));
+  if (items.length) parts.push(el('span', { text: 'Liste ' + items.filter(i => i.done).length + '/' + items.length }));
+  if (dueTxt) parts.push(el('span', { class: overdue ? 'mover' : '', text: dueTxt }));
+  const line = el('span', { class: 'rmeta' }, roleMark(r));
+  parts.forEach((p, i) => { if (i) line.append(el('span', { class: 'msep', 'aria-hidden': 'true', text: '·' })); line.append(p); });
+  return line;
+}
+
 function row(t, k, td) {
   const isOpen = open.id === t.id;
   const items = t.items || [];
@@ -217,15 +231,8 @@ function row(t, k, td) {
     el('div', { class: 'rhead' },
       el('button', { type: 'button', class: 'chk', 'aria-label': t.done ? 'Wieder öffnen' : 'Erledigt', onclick: () => toggleDone(t.id) }, el('span', { text: '✓' })),
       el('button', { type: 'button', class: 'rbody', 'aria-expanded': String(isOpen), onclick: () => toggleOpen(t.id) },
-        el('span', { class: 'rtitle', text: t.title, title: t.title }),
-        el('span', { class: 'rmeta' },
-          el('span', { class: 'm-rec', text: t.recur ? '↻' : '', title: t.recur ? recurLabel(t) : null }),
-          el('span', { class: 'm-note', text: t.note ? '¶' : '', title: t.note ? 'Notiz' : null }),
-          el('span', { class: 'm-list', text: items.length ? items.filter(i => i.done).length + '/' + items.length : '', title: items.length ? 'Liste' : null })),
-        roleMark(roleOf(t.role), roleOf(t.role).label),
-        el('span', { class: 'rprio p-' + t.prio, text: t.prio }),
-        el('span', { class: 'reff', text: t.effort || '' }),
-        el('span', { class: 'rdue' + (overdue ? ' over' : ''), text: dueTxt }))));
+        rowMeta(t, items, dueTxt, overdue),
+        el('span', { class: 'rtitle', text: t.title }))));
   if (isOpen) r.append(editPanel(t));
   return r;
 }

@@ -7,7 +7,7 @@
   --hover:#ececea; --accent-text:#0067c0; --over:#c8341a; --ok:#107c10;
   --prio-a:#c8341a; --prio-b:#323130; --prio-c:#605e5c; --prio-d:#8a8886;
   --drop:rgba(0,164,239,.5);
-  --r:2px; --title-lines:3; --row-h:76px; --font:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+  --r:2px; --row-h:74px; --font:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
 }
 .dark{
   --bg:#1a1918; --panel:#242220; --border:#3a3835;
@@ -80,12 +80,14 @@ button{cursor:pointer}
 .chk span{width:20px;height:20px;display:grid;place-items:center;border:1px solid var(--faint);border-radius:var(--r);color:transparent;font-size:13px}
 .row.done .chk span{background:var(--ok);border-color:var(--ok);color:var(--bg)}
 .rbody{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;text-align:left;height:100%}
-/* Feste Zeilenhöhe für die längste übliche Aufgabe: Handy 3 Titelzeilen, PC 2. Erst darüber hinaus wird gekürzt. */
-.rtitle{flex:1;min-width:0;line-height:20px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:var(--title-lines);overflow:hidden}
-.rmeta{flex:none;display:grid;grid-template-columns:12px 12px 28px;gap:2px;align-items:center;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
-.rmeta span{text-align:center}
-.m-list{font-size:11.5px}
-.row.done .rtitle{text-decoration:line-through;color:var(--muted)}
+/* Variante D: Kopfzeile mit Angaben, darunter der Titel bis zwei Zeilen; alle Zeilen gleich hoch */
+.rbody{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;padding-top:8px}
+.rtitle{line-height:20px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.rmeta{display:flex;align-items:center;gap:6px;height:17px;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden}
+.msep{color:var(--faint)}
+.mprio.p-A{color:var(--prio-a);font-weight:700}
+.mprio.p-B,.mprio.p-C,.mprio.p-D{color:var(--muted)}
+.mover{color:var(--over)}
 .rprio{width:16px;text-align:center;font-size:12.5px;font-weight:700}
 .p-A{color:var(--prio-a)}.p-B{color:var(--prio-b)}.p-C{color:var(--prio-c)}.p-D{color:var(--prio-d)}
 .reff{width:22px;text-align:center;font-size:12px;color:var(--muted)}
@@ -154,8 +156,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
 /* Desktop ab 980 px */
 @media (min-width:980px){
-  :root{--title-lines:2;--row-h:56px}
-  .phone-head{display:none}
+    .phone-head{display:none}
   .side{display:flex;flex-direction:column;gap:18px;width:230px;flex:none;padding:24px 12px;background:var(--panel);border-right:1px solid var(--border);overflow-y:auto}
   .brand{display:flex;flex-direction:column;gap:8px;padding:0 10px}
   .logo{display:grid;grid-template-columns:9px 9px;gap:2px}
@@ -192,13 +193,3 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 .add-days{order:0}
 .add:not(.open) .add-days{display:none}
 @media (min-width:980px){ .add-days{order:2} .add:not(.open) .add-days:not([hidden]){display:block} }
-
-/* Zeilen am Handy: mehr Platz für den Titel, Spalten bleiben bündig */
-@media (max-width:979px){
-  .rhead{gap:4px;padding-right:8px}
-  .chk{width:38px}
-  .rbody{gap:7px}
-  .rmeta{grid-template-columns:10px 10px 24px;gap:1px}
-  .reff{width:18px}
-  .rdue{width:34px}
-}
