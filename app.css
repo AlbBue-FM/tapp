@@ -69,18 +69,23 @@ button{cursor:pointer}
 .glabel.today{color:var(--accent-text)}
 .ghead .quiet{margin-left:auto}
 .rows{display:flex;flex-direction:column;gap:4px}
-.row{background:var(--card);border:1px solid var(--card-bd);border-radius:var(--r);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.row{position:relative;background:var(--card);border:1px solid var(--card-bd);border-radius:var(--r);touch-action:pan-y;user-select:none;-webkit-user-select:none}
 .row.open{border-top:2px solid var(--blue);user-select:auto;-webkit-user-select:auto}
 .row.done{opacity:.62}
 .row.dragging{position:relative;z-index:5;box-shadow:0 10px 30px rgba(0,0,0,.35);border-color:var(--blue)}
 .row.drop-before{box-shadow:0 -3px 0 var(--drop)}
 .row.drop-after{box-shadow:0 3px 0 var(--drop)}
-.rhead{display:flex;align-items:center;gap:8px;height:var(--row-h);padding:0 10px 0 4px}
+.rhead{display:flex;align-items:center;gap:6px;height:var(--row-h);padding:0 10px 0 8px}
 .chk{flex:none;width:44px;height:44px;display:grid;place-items:center;background:none;border:0;padding:0}
 .chk span{width:20px;height:20px;display:grid;place-items:center;border:1px solid var(--faint);border-radius:var(--r);color:transparent;font-size:13px}
 .row.done .chk span{background:var(--ok);border-color:var(--ok);color:var(--bg)}
 .rbody{flex:1;min-width:0;display:flex;align-items:center;gap:8px;background:none;border:0;padding:0;text-align:left;height:100%}
-/* Variante D: Kopfzeile mit Angaben, darunter der Titel bis zwei Zeilen; alle Zeilen gleich hoch */
+/* Variante F: Kante links = Rolle (Meta in den vier Logofarben), rechts feste Symbolspalte */
+.row::before{content:"";position:absolute;left:-1px;top:-1px;bottom:-1px;width:4px;background:var(--rc);border-radius:var(--r) 0 0 var(--r)}
+.row.open::before{top:-2px}
+.ricons{flex:none;width:18px;align-self:stretch;display:grid;grid-template-rows:repeat(3,minmax(0,1fr));justify-items:center;align-items:center;padding:8px 0;color:var(--muted)}
+.ic{width:16px;height:16px;display:block}
+.ic svg{display:block}
 .rbody{flex-direction:column;align-items:stretch;justify-content:flex-start;gap:3px;padding-top:8px}
 .rtitle{line-height:20px;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
 .rmeta{display:flex;align-items:center;gap:6px;height:17px;font-size:12.5px;color:var(--muted);white-space:nowrap;overflow:hidden}

@@ -1,7 +1,7 @@
 /* TAPP – App-Logik. Keine Daten im Code: Aufgaben liegen im Browser und, wenn verbunden, als JSON im Daten-Repo. */
 'use strict';
 
-const APP_VERSION = 5;
+const APP_VERSION = 6;
 const KEY_DATA = 'aufgaben.data';
 const KEY_UI = 'aufgaben.ui';
 const KEY_SYNC = 'aufgaben.sync';
@@ -208,16 +208,24 @@ function render() {
   restoreFocus(focus);
 }
 
-// Kopfzeile über dem Titel: immer Rolle · Prio · Aufwand · Wiederkehr · Notiz · Liste, Leeres fällt weg
-function rowMeta(t, items, dueTxt, overdue) {
-  const r = roleOf(t.role);
-  const parts = [el('span', { text: r.label }), el('span', { class: 'mprio p-' + t.prio, text: 'Prio ' + t.prio })];
+// Variante F: Kante links = Rolle, Kopfzeile = Prio · Aufwand · Wiederkehr (· Datum), rechts feste Plätze für Symbole
+const LOGO_EDGE = 'linear-gradient(to bottom,#F25022 0 25%,#7FBA00 25% 50%,#00A4EF 50% 75%,#FFB900 75% 100%)';
+const SVG = {
+  rec: 'M12.5 6A5 5 0 0 0 3.2 6.5 M3.5 10a5 5 0 0 0 9.3-.5 M12.8 3v3h-3 M3.2 13v-3h3',
+  note: 'M3 2.5h7l3 3v8H3z M5.5 7.5h5 M5.5 10h5',
+  list: 'M2.5 4l1.2 1.2L6 3 M2.5 9l1.2 1.2L6 8 M8 4.5h6 M8 9.5h6 M8 13h6'
+};
+function icon(kind, on, label) {
+  const box = el('span', { class: 'ic', title: on ? label : null, 'aria-label': on ? label : null, role: on ? 'img' : null });
+  if (on) box.innerHTML = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="' + SVG[kind] + '" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>';
+  return box;
+}
+function rowMeta(t, dueTxt, overdue) {
+  const parts = [el('span', { class: 'mprio p-' + t.prio, text: 'Prio ' + t.prio })];
   if (t.effort) parts.push(el('span', { text: t.effort }));
-  if (t.recur) parts.push(el('span', { text: '↻ ' + recurLabel(t).replace(/, /g, ' ') }));
-  if (t.note) parts.push(el('span', { text: 'Notiz' }));
-  if (items.length) parts.push(el('span', { text: 'Liste ' + items.filter(i => i.done).length + '/' + items.length }));
+  if (t.recur) parts.push(el('span', { text: recurLabel(t).replace(/, /g, ' ') }));
   if (dueTxt) parts.push(el('span', { class: overdue ? 'mover' : '', text: dueTxt }));
-  const line = el('span', { class: 'rmeta' }, roleMark(r));
+  const line = el('span', { class: 'rmeta' });
   parts.forEach((p, i) => { if (i) line.append(el('span', { class: 'msep', 'aria-hidden': 'true', text: '·' })); line.append(p); });
   return line;
 }
@@ -227,12 +235,18 @@ function row(t, k, td) {
   const items = t.items || [];
   const overdue = t.due && !t.done && t.due < td;
   const dueTxt = t.due && (k === 'over' || k === 'later' || (t.done && t.due < td)) ? dm(t.due) : '';
-  const r = el('div', { class: 'row' + (isOpen ? ' open' : '') + (t.done ? ' done' : ''), 'data-id': t.id },
+  const role = roleOf(t.role);
+  const r = el('div', { class: 'row' + (isOpen ? ' open' : '') + (t.done ? ' done' : ''), 'data-id': t.id, title: role.label,
+    style: '--rc:' + (role.color === 'logo' ? LOGO_EDGE : role.color) },
     el('div', { class: 'rhead' },
       el('button', { type: 'button', class: 'chk', 'aria-label': t.done ? 'Wieder öffnen' : 'Erledigt', onclick: () => toggleDone(t.id) }, el('span', { text: '✓' })),
-      el('button', { type: 'button', class: 'rbody', 'aria-expanded': String(isOpen), onclick: () => toggleOpen(t.id) },
-        rowMeta(t, items, dueTxt, overdue),
-        el('span', { class: 'rtitle', text: t.title }))));
+      el('button', { type: 'button', class: 'rbody', 'aria-expanded': String(isOpen), 'aria-label': role.label + ': ' + t.title, onclick: () => toggleOpen(t.id) },
+        rowMeta(t, dueTxt, overdue),
+        el('span', { class: 'rtitle', text: t.title })),
+      el('span', { class: 'ricons' },
+        icon('rec', !!t.recur, t.recur ? 'Wiederkehr: ' + recurLabel(t) : ''),
+        icon('note', !!t.note, 'Notiz'),
+        icon('list', items.length > 0, 'Liste ' + items.filter(i => i.done).length + '/' + items.length))));
   if (isOpen) r.append(editPanel(t));
   return r;
 }
