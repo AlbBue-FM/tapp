@@ -1,7 +1,7 @@
 /* TAPP – App-Logik. Keine Daten im Code: Aufgaben liegen im Browser und, wenn verbunden, als JSON im Daten-Repo. */
 'use strict';
 
-const APP_VERSION = 2;
+const APP_VERSION = 3;
 const KEY_DATA = 'aufgaben.data';
 const KEY_UI = 'aufgaben.ui';
 const KEY_SYNC = 'aufgaben.sync';
@@ -10,11 +10,11 @@ const SYNC_DELAY = 1500;
 const SYNC_EVERY = 120000;
 
 const ROLES = [
-  { id: 'dc', label: 'DC', color: '#FF9F0A' },
-  { id: 'dm', label: 'DM', color: '#0A84FF' },
-  { id: 'qm', label: 'QM', color: '#2FD4B8' },
-  { id: 'it', label: 'IT', color: '#BF5AF2' },
-  { id: 'meta', label: 'Meta', color: '#8E8E93' }
+  { id: 'dc', label: 'DC', color: '#F25022' },
+  { id: 'dm', label: 'DM', color: '#00A4EF' },
+  { id: 'qm', label: 'QM', color: '#7FBA00' },
+  { id: 'it', label: 'IT', color: '#FFB900' },
+  { id: 'meta', label: 'Meta', color: 'logo' } // Meta trägt das ganze Logo
 ];
 const RECUR = { '': 'einmalig', d: 'täglich', wd: 'werktags', w: 'wöchentlich', w2: 'alle 2 Wochen', m: 'monatlich', y: 'jährlich', tage: 'an Wochentagen …' };
 const DAY_ORDER = [1, 2, 3, 4, 5, 6, 0];
@@ -105,6 +105,38 @@ function inPeriod(t, p, td) {
   return true;
 }
 const roleOf = id => ROLES.find(r => r.id === id) || ROLES[ROLES.length - 1];
+function roleMark(r, title) {
+  if (r.color === 'logo') return el('span', { class: 'dot mini-logo', title, 'aria-hidden': title ? null : 'true' }, el('i'), el('i'), el('i'), el('i'));
+  return el('span', { class: 'dot', style: 'background:' + r.color, title, 'aria-hidden': title ? null : 'true' });
+}
+
+/* Notiz: nur **fett** und Aufzählung mit «- » */
+function inlineMd(text) {
+  return text.split(/(\*\*[^*]+\*\*)/).filter(Boolean).map(p => /^\*\*[^*]+\*\*$/.test(p) ? el('strong', { text: p.slice(2, -2) }) : p);
+}
+function noteView(text) {
+  const box = el('div', { class: 'note-view' });
+  let ul = null;
+  for (const line of text.split('\n')) {
+    const m = line.match(/^\s*[-*•]\s+(.*)$/);
+    if (m) { if (!ul) { ul = el('ul'); box.append(ul); } ul.append(el('li', null, inlineMd(m[1]))); continue; }
+    ul = null;
+    box.append(line.trim() ? el('p', null, inlineMd(line)) : el('p', { class: 'gap' }));
+  }
+  return box;
+}
+function noteKeys(e) {
+  if (e.key !== 'Enter' || e.shiftKey) return;
+  const ta = e.target, v = ta.value, pos = ta.selectionStart;
+  const ls = v.lastIndexOf('\n', pos - 1) + 1;
+  const line = v.slice(ls, pos);
+  const m = line.match(/^(\s*[-*•]\s+)(.*)$/);
+  if (!m) return;
+  e.preventDefault();
+  if (!m[2].trim()) { ta.setRangeText('', ls, pos, 'end'); }   // leerer Punkt beendet die Aufzählung
+  else ta.setRangeText('\n' + m[1], pos, ta.selectionEnd, 'end');
+  ta.dispatchEvent(new Event('input'));
+}
 
 /* ---------- Rendern ---------- */
 const $ = s => document.querySelector(s);
@@ -143,7 +175,7 @@ function render() {
     box.replaceChildren(...list.map(r => el('button', {
       type: 'button', 'aria-pressed': String(ui.role === r.id),
       onclick: () => { ui.role = r.id; open.id = null; saveUi(); render(); }
-    }, el('span', { class: 'dot', style: 'background:' + r.color, 'aria-hidden': 'true' }), el('span', { class: 'lbl', text: r.label }),
+    }, r.id === 'all' ? el('span', { class: 'dot', 'aria-hidden': 'true' }) : roleMark(r), el('span', { class: 'lbl', text: r.label }),
       el('span', { class: 'n', text: String(inP.filter(t => !t.done && (r.id === 'all' || t.role === r.id)).length) }))));
   });
   $$('[data-title]').forEach(h => { h.textContent = TITLES[ui.period]; });
@@ -178,15 +210,19 @@ function render() {
 
 function row(t, k, td) {
   const isOpen = open.id === t.id;
-  const sub = [t.recur ? '↻ ' + recurLabel(t) : '', t.items && t.items.length ? t.items.filter(i => i.done).length + '/' + t.items.length : '', t.note ? 'Notiz' : ''].filter(Boolean).join(' · ');
+  const items = t.items || [];
   const overdue = t.due && !t.done && t.due < td;
   const dueTxt = t.due && (k === 'over' || k === 'later' || (t.done && t.due < td)) ? dm(t.due) : '';
   const r = el('div', { class: 'row' + (isOpen ? ' open' : '') + (t.done ? ' done' : ''), 'data-id': t.id },
     el('div', { class: 'rhead' },
       el('button', { type: 'button', class: 'chk', 'aria-label': t.done ? 'Wieder öffnen' : 'Erledigt', onclick: () => toggleDone(t.id) }, el('span', { text: '✓' })),
       el('button', { type: 'button', class: 'rbody', 'aria-expanded': String(isOpen), onclick: () => toggleOpen(t.id) },
-        el('span', { class: 'rtext' }, el('span', { class: 'rtitle', text: t.title }), sub ? el('span', { class: 'rsub', text: sub }) : null),
-        el('span', { class: 'dot', style: 'background:' + roleOf(t.role).color, title: roleOf(t.role).label }),
+        el('span', { class: 'rtitle', text: t.title, title: t.title }),
+        el('span', { class: 'rmeta' },
+          el('span', { class: 'm-rec', text: t.recur ? '↻' : '', title: t.recur ? recurLabel(t) : null }),
+          el('span', { class: 'm-note', text: t.note ? '¶' : '', title: t.note ? 'Notiz' : null }),
+          el('span', { class: 'm-list', text: items.length ? items.filter(i => i.done).length + '/' + items.length : '', title: items.length ? 'Liste' : null })),
+        roleMark(roleOf(t.role), roleOf(t.role).label),
         el('span', { class: 'rprio p-' + t.prio, text: t.prio }),
         el('span', { class: 'reff', text: t.effort || '' }),
         el('span', { class: 'rdue' + (overdue ? ' over' : ''), text: dueTxt }))));
@@ -203,7 +239,7 @@ function editPanel(t) {
   ];
   const line = el('div', { class: 'eline' });
   fields.forEach(([id, label], i) => {
-    line.append(el('button', { type: 'button', 'aria-pressed': String(f === id), onclick: () => { open.field = f === id ? null : id; open.confirm = false; render(); } }, label));
+    line.append(el('button', { type: 'button', 'aria-pressed': String(f === id), onclick: () => { open.field = f === id ? null : id; open.confirm = false; open.noteEdit = false; render(); } }, label));
     if (i < fields.length - 1) line.append(el('span', { class: 'sep', 'aria-hidden': 'true', text: '·' }));
   });
   const choice = (vals, cur, apply) => el('div', { class: 'choices' }, vals.map(([v, l]) => el('button', { type: 'button', 'aria-pressed': String(cur === v), onclick: () => change(t.id, apply(v)) }, l)));
@@ -221,11 +257,30 @@ function editPanel(t) {
       choice(Object.entries(RECUR).map(([v, l]) => [v, v === 'tage' ? 'an Wochentagen' : l]), t.recur || '', v => v === 'tage' && !(t.recurDays && t.recurDays.length) ? { recur: v, recurDays: [parse(t.due || td).getDay()] } : { recur: v }),
       t.recur === 'tage' ? dayPicker(t.recurDays || [], days => change(t.id, { recurDays: days })) : null);
   }
-  if (f === 'notiz') extra = el('textarea', { 'data-k': 'note', 'aria-label': 'Notiz', placeholder: 'Notiz', oninput: e => change(t.id, { note: e.target.value }, { quiet: true }), onblur: () => render() });
-  if (f === 'notiz') extra.value = t.note || '';
+  if (f === 'notiz') {
+    if (t.note && !open.noteEdit) {
+      extra = el('div', { class: 'note-wrap', role: 'button', tabindex: '0', title: 'Antippen zum Bearbeiten',
+        onclick: () => { open.noteEdit = true; render(); const a = $('.row.open textarea'); if (a) { a.focus(); a.setSelectionRange(a.value.length, a.value.length); } },
+        onkeydown: e => { if (e.key === 'Enter') e.target.click(); } }, noteView(t.note));
+    } else {
+      const ta = el('textarea', { 'data-k': 'note', 'aria-label': 'Notiz', placeholder: 'Notiz', onkeydown: noteKeys,
+        oninput: e => change(t.id, { note: e.target.value }, { quiet: true }), onblur: e => { open.noteEdit = false; if (!(e.relatedTarget && e.relatedTarget.tagName === 'BUTTON' && e.relatedTarget.closest('.row.open'))) setTimeout(render, 0); } });
+      ta.value = t.note || '';
+      extra = el('div', { class: 'items' }, ta, el('div', { class: 'note-hint', text: '**fett**  ·  - Aufzählung' }));
+    }
+  }
   if (f === 'liste') {
-    const items = (t.items || []).map((it, i) => el('button', { type: 'button', class: 'item' + (it.done ? ' done' : ''), onclick: () => change(t.id, { items: t.items.map((x, j) => j === i ? { ...x, done: !x.done } : x) }) },
-      el('span', { class: 'box', text: '✓' }), el('span', { class: 'itext', text: it.text })));
+    const items = (t.items || []).map((it, i) => {
+      const txt = el('input', { type: 'text', class: 'itext', 'data-k': 'item-' + i, 'aria-label': 'Punkt ' + (i + 1), enterkeyhint: 'done',
+        oninput: e => { const v = e.target.value; change(t.id, { items: byId(t.id).items.map((x, j) => j === i ? { ...x, text: v } : x) }, { quiet: true }); },
+        onkeydown: e => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } },
+        onblur: e => { if (!e.target.value.trim()) change(t.id, { items: byId(t.id).items.filter((x, j) => j !== i) }); } });
+      txt.value = it.text;
+      return el('div', { class: 'item' + (it.done ? ' done' : '') },
+        el('button', { type: 'button', class: 'box', 'aria-label': it.done ? 'Wieder öffnen' : 'Erledigt', onclick: () => change(t.id, { items: t.items.map((x, j) => j === i ? { ...x, done: !x.done } : x) }) }, '✓'),
+        txt,
+        el('button', { type: 'button', class: 'idel', 'aria-label': 'Punkt löschen', title: 'Löschen', onclick: () => change(t.id, { items: t.items.filter((x, j) => j !== i) }) }, '×'));
+    });
     const inp = el('input', { type: 'text', 'data-k': 'item', placeholder: '+ Punkt', 'aria-label': 'Neuer Punkt', enterkeyhint: 'done' });
     const form = el('form', { onsubmit: e => { e.preventDefault(); const v = inp.value.trim(); if (!v) return; change(t.id, { items: (t.items || []).concat([{ text: v, done: false }]) }); } }, inp);
     extra = el('div', { class: 'items' }, items, form);
