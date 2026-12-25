@@ -12,4 +12,4 @@ Schlichte Aufgaben-App für den Arbeitsalltag. Statische Web-App (index.html, ap
 
 **Neue Version:** bei jeder Änderung an CSS oder JS die Nummer hinter `?v=` in `index.html` erhöhen.
 
-**Gestaltung (ab Version 7):** Bauhaus-Look ohne Farben, Schrift Jost (SIL Open Font License, eingebettet unter `fonts/`). Version 6 im DC-Look liegt als Rückfallpunkt im Zweig `v6-dc-look`.
+**Gestaltung (ab Version 7):** Bauhaus-Look ohne Farben, ausser in der Fusszeile (ab Version 11), Schrift Jost (SIL Open Font License, eingebettet unter `fonts/`). Version 6 im DC-Look liegt als Rückfallpunkt im Zweig `v6-dc-look`.

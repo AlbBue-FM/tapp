@@ -1,4 +1,4 @@
-/* TAPP – Bauhaus-Look ohne Farben: Bildschirm (dunkel) und Papier (hell).
+/* TAPP – Bauhaus-Look ohne Farben, ausser in der Fusszeile: Bildschirm (dunkel) und Papier (hell).
    Rang nur über Grösse und Gewicht, 1-px-Linien statt Kästen, keine Rundungen. */
 @font-face{font-family:"Jost";src:url("fonts/jost-latin.woff2?v=7") format("woff2");font-weight:200 500;font-style:normal;font-display:swap}
 :root{
@@ -25,7 +25,13 @@ input[type=text]:focus-visible,input[type=password]:focus-visible,textarea:focus
 .n,.num{font-variant-numeric:tabular-nums}
 .vl{font-size:10px;letter-spacing:.3em;text-transform:uppercase;color:var(--mB)}
 
-.app{display:flex;height:100dvh;overflow:hidden}
+.app{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.flaeche{flex:1;min-height:0;display:flex}
+/* Fusszeile von Albrecht Bühler, in jeder App gleich, in hell und dunkel (Entscheid 24.12.2026). Einzige Stelle mit Orange. */
+.fuss{flex:none;background:#1f2224;border-top:2px solid #ee7f00;padding:8px 16px calc(9px + env(safe-area-inset-bottom));font-family:Arial,Helvetica,sans-serif}
+.fuss strong{display:block;font-size:14px;line-height:1.3;font-weight:700;letter-spacing:.06em;color:#ee7f00}
+.fuss span{display:block;font-size:11px;line-height:1.4;color:#d2d5d6}
+@media (max-width:979px){.app:has(.add.open) .fuss{display:none}} /* am Handy Platz für Tastatur und Erfassen */
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 
 /* Kopf Handy */
@@ -36,7 +42,6 @@ input[type=text]:focus-visible,input[type=password]:focus-visible,textarea:focus
 .phone-tools .status{letter-spacing:.16em;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .brand{display:flex;flex-direction:column;gap:6px;flex:none}
 .name{font-size:22px;font-weight:300;letter-spacing:.3em;line-height:1}
-.claim{font-size:10px;letter-spacing:.14em;color:var(--mB);white-space:nowrap;text-transform:uppercase}
 .title{margin:0}
 .phone-head .title{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 .desk-title{display:none}
@@ -183,6 +188,9 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 /* Desktop ab 980 px */
 @media (min-width:980px){
   .phone-head{display:none}
+  .fuss{padding:12px 30px 14px}
+  .fuss strong{font-size:17px}
+  .fuss span{font-size:13px;line-height:1.5}
   .side{display:flex;flex-direction:column;gap:26px;width:240px;flex:none;padding:40px 30px;border-right:1px solid var(--rMittel);overflow-y:auto}
   .side .status{order:9;margin-top:auto;display:flex;align-items:center;gap:14px;text-align:left}
   .side .status::before{content:"";width:11px;height:11px;border:1px solid var(--sek);flex:none}
