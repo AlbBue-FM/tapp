@@ -1,7 +1,7 @@
 /* TAPP – App-Logik. Keine Daten im Code: Aufgaben liegen im Browser und, wenn verbunden, als JSON im Daten-Repo. */
 'use strict';
 
-const APP_VERSION = 11;
+const APP_VERSION = 12;
 const KEY_DATA = 'aufgaben.data';
 const KEY_UI = 'aufgaben.ui';
 const KEY_SYNC = 'aufgaben.sync';

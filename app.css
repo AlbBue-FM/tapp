@@ -27,10 +27,10 @@ input[type=text]:focus-visible,input[type=password]:focus-visible,textarea:focus
 
 .app{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
 .flaeche{flex:1;min-height:0;display:flex}
-/* Fusszeile von Albrecht Bühler, in jeder App gleich, in hell und dunkel (Entscheid 24.12.2026). Einzige Stelle mit Orange. */
-.fuss{flex:none;background:#1f2224;border-top:2px solid #ee7f00;padding:8px 16px calc(9px + env(safe-area-inset-bottom));font-family:Arial,Helvetica,sans-serif}
+/* Fusszeile von Albrecht Bühler, in jeder App (Entscheid 24.12.2026). Hintergrund wie die App, in hell und dunkel (Entscheid 26.12.2026). Einzige Stelle mit Orange. */
+.fuss{flex:none;background:var(--grund);border-top:2px solid #ee7f00;padding:8px 16px calc(9px + env(safe-area-inset-bottom));font-family:Arial,Helvetica,sans-serif}
 .fuss strong{display:block;font-size:14px;line-height:1.3;font-weight:700;letter-spacing:.06em;color:#ee7f00}
-.fuss span{display:block;font-size:11px;line-height:1.4;color:#d2d5d6}
+.fuss span{display:block;font-size:11px;line-height:1.4;color:var(--sek)}
 @media (max-width:979px){.app:has(.add.open) .fuss{display:none}} /* am Handy Platz für Tastatur und Erfassen */
 .main{flex:1;min-width:0;display:flex;flex-direction:column}
 
