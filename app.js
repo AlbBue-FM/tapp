@@ -1,7 +1,7 @@
 /* TAPP – App-Logik. Keine Daten im Code: Aufgaben liegen im Browser und, wenn verbunden, als JSON im Daten-Repo. */
 'use strict';
 
-const APP_VERSION = 12;
+const APP_VERSION = 13;
 const KEY_DATA = 'aufgaben.data';
 const KEY_UI = 'aufgaben.ui';
 const KEY_SYNC = 'aufgaben.sync';
@@ -61,13 +61,13 @@ function store(key, v) { localStorage.setItem(key, JSON.stringify(v)); }
 
 let db = load(KEY_DATA, { schema: 1, tasks: [] });
 if (!Array.isArray(db.tasks)) db = { schema: 1, tasks: [] };
-const ui = Object.assign({ period: 'woche', role: 'all', theme: 'dark', addRole: 'it' }, load(KEY_UI, {}));
+const ui = Object.assign({ period: 'woche', role: 'all', theme: 'dark', addRole: 'it', showDone: false }, load(KEY_UI, {}));
 let open = { id: null, field: null, confirm: false };
 
 const live = () => db.tasks.filter(t => !t.deleted);
 const byId = id => db.tasks.find(t => t.id === id && !t.deleted);
 function save() { store(KEY_DATA, db); }
-function saveUi() { store(KEY_UI, { period: ui.period, role: ui.role, theme: ui.theme, addRole: ui.addRole }); }
+function saveUi() { store(KEY_UI, { period: ui.period, role: ui.role, theme: ui.theme, addRole: ui.addRole, showDone: ui.showDone }); }
 
 function change(id, fields, opts) {
   const t = byId(id);
@@ -184,7 +184,10 @@ function render() {
   // Liste. Am PC zeigt «Heute» zwei Spalten: links Überfälliges und heute, rechts bis zum nächsten Arbeitstag
   const cols = desktop() && ui.period === 'heute';
   const nwd = nextWorkday(td);
-  const shown = (cols ? all.filter(t => t.due && t.due <= nwd) : inP).filter(roleOk);
+  const inView = (cols ? all.filter(t => t.due && t.due <= nwd) : inP).filter(roleOk);
+  // Erledigtes ist ausgeblendet; unten zeigt ein Umschalter, wie viel heute erledigt ist, und blendet es bei Bedarf ein
+  const doneN = inView.filter(t => t.done).length;
+  const shown = ui.showDone ? inView : inView.filter(t => !t.done);
   const keys = ['over'];
   for (let i = 0; i <= 6; i++) keys.push(addDays(td, i));
   keys.push('later', 'none');
@@ -224,6 +227,8 @@ function render() {
     groups = build(keys);
     if (!groups.length) groups.push(el('div', { class: 'empty', text: live().length ? 'Nichts offen in diesem Zeitraum.' : 'Noch keine Aufgaben. Oben eine erfassen.' }));
   }
+  if (doneN) groups.push(el('button', { type: 'button', class: 'done-toggle', 'aria-pressed': String(!!ui.showDone),
+    onclick: () => { ui.showDone = !ui.showDone; saveUi(); render(); } }, ui.showDone ? 'Erledigte ausblenden' : 'Erledigt · ' + doneN));
   list.replaceChildren(...groups);
   restoreFocus(focus);
 }
