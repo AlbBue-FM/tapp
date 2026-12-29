@@ -1,7 +1,7 @@
 /* TAPP – App-Logik. Keine Daten im Code: Aufgaben liegen im Browser und, wenn verbunden, als JSON im Daten-Repo. */
 'use strict';
 
-const APP_VERSION = 15;
+const APP_VERSION = 16;
 const KEY_DATA = 'aufgaben.data';
 const KEY_UI = 'aufgaben.ui';
 const KEY_SYNC = 'aufgaben.sync';
@@ -227,7 +227,7 @@ function render() {
     groups = build(keys);
     if (!groups.length) groups.push(el('div', { class: 'empty', text: live().length ? 'Nichts offen in diesem Zeitraum.' : 'Noch keine Aufgaben. Oben eine erfassen.' }));
   }
-  // Am PC steht der Umschalter oben neben dem Titel, damit er bei langer Liste nicht unter dem Rand verschwindet; am Handy unter der Liste
+  // Am PC steht der Umschalter links in der Seitenleiste über den Einstellungen, immer sichtbar; am Handy unter der Liste
   const doneBtn = () => el('button', { type: 'button', class: 'done-toggle', 'aria-pressed': String(!!ui.showDone),
     onclick: () => { ui.showDone = !ui.showDone; render(); } }, ui.showDone ? 'Erledigte ausblenden' : 'Erledigt · ' + doneN);
   const doneTop = $('[data-done]');
