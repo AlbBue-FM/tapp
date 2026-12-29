@@ -1,7 +1,7 @@
 /* TAPP – App-Logik. Keine Daten im Code: Aufgaben liegen im Browser und, wenn verbunden, als JSON im Daten-Repo. */
 'use strict';
 
-const APP_VERSION = 13;
+const APP_VERSION = 14;
 const KEY_DATA = 'aufgaben.data';
 const KEY_UI = 'aufgaben.ui';
 const KEY_SYNC = 'aufgaben.sync';
@@ -565,6 +565,21 @@ function endDrag() {
   render();
 }
 
+/* ---------- Neue Version: offene Fenster laden sie von selbst ---------- */
+let lastCheck = 0;
+async function checkUpdate() {
+  if (location.protocol !== 'https:' && !window.TAPP_UPDATE_TEST) return;
+  if (Date.now() - lastCheck < 60000) return; // höchstens einmal pro Minute
+  lastCheck = Date.now();
+  try {
+    const html = await (await fetch('./?u=' + Date.now(), { cache: 'no-store' })).text();
+    const m = html.match(/app\.js\?v=(\d+)/);
+    if (!m || +m[1] <= APP_VERSION) return;
+    if (open.id || (document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) return; // nicht mitten im Bearbeiten
+    location.reload();
+  } catch (e) { /* offline: später wieder */ }
+}
+
 /* ---------- Abgleich über die GitHub Contents API ---------- */
 let syncCfg = load(KEY_SYNC, null);
 let sha = null, syncTimer = null, syncing = false, again = false, status = { text: 'Nur auf diesem Gerät', bad: false };
@@ -719,10 +734,12 @@ function start() {
   render();
   setStatus(syncCfg ? 'Verbinde …' : 'Nur auf diesem Gerät');
   sync();
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { render(); sync(); } });
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { render(); sync(); checkUpdate(); } });
+  window.addEventListener('focus', checkUpdate);
   window.addEventListener('online', sync);
   window.addEventListener('offline', () => { if (syncCfg) setStatus('Offline'); });
-  setInterval(() => { if (document.visibilityState === 'visible') sync(); }, SYNC_EVERY);
+  setInterval(() => { if (document.visibilityState === 'visible') { sync(); checkUpdate(); } }, SYNC_EVERY);
+  setTimeout(checkUpdate, 3000);
   let day = today();
   setInterval(() => { if (today() !== day) { day = today(); render(); } }, 60000);
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
