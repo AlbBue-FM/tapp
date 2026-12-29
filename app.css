@@ -229,3 +229,5 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .done-toggle{display:block;min-height:44px;margin-top:4px;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--mC);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:5px;text-decoration-color:var(--rMittel)}
 .done-toggle:hover{color:var(--tinte);text-decoration-color:var(--tinte)}
 .list.cols .done-toggle{grid-column:1 / -1}
+@media (min-width:980px){ .desk-done{margin-left:auto;align-self:center} }
+.desk-done .done-toggle{margin:0}
